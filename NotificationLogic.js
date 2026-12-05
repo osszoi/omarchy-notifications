@@ -171,6 +171,48 @@ function omasnapEditArgv(actionsJson) {
   return ""
 }
 
+var MAX_ACTIONS = 3
+var MAX_ACTION_LABEL = 40
+
+// omarchy-actions buttons. bad entries get dropped one by one, not the whole hint
+function parseActions(value) {
+  var parsed
+  try {
+    parsed = JSON.parse(String(value || ""))
+  } catch (e) {
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+  var out = []
+  var entries = parsed.slice(0, MAX_ACTIONS)
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i]
+    if (!entry || typeof entry !== "object" || typeof entry.label !== "string") continue
+    var label = entry.label.slice(0, MAX_ACTION_LABEL)
+    var argv = Array.isArray(entry.argv) ? parseExecArgv(JSON.stringify(entry.argv)) : null
+    if (label.trim() && argv) out.push({ label: label, argv: argv })
+  }
+  return out
+}
+
+function normalizeActions(value) {
+  var actions = parseActions(value)
+  return actions.length > 0 ? JSON.stringify(actions) : ""
+}
+
+function actionsFromHints(hints) {
+  return normalizeActions(stringHint(hints, "omarchy-actions"))
+}
+
+function stickyFromHints(hints) {
+  try {
+    var value = hints ? hints["omarchy-sticky"] : undefined
+    return value === true || value === 1
+  } catch (e) {
+    return false
+  }
+}
+
 // Validate a persisted omarchy-exec-argv into a runnable argv, or null. This is
 // a STRUCTURAL check only: it fails closed on a malformed hint (non-array, a
 // non-string or empty program, or a leading-dash program that argv would read as
@@ -216,6 +258,8 @@ function snapshotOf(notification, timestamp) {
     image: n.image || "",
     glyph: glyphFromHints(n.hints),
     execArgv: execArgvFromHints(n.hints, n.appName),
+    actions: actionsFromHints(n.hints),
+    sticky: stickyFromHints(n.hints),
     urgency: n.urgency,
     expireTimeout: expireTimeout,
     timestamp: timestamp === undefined ? Date.now() : timestamp
@@ -224,7 +268,7 @@ function snapshotOf(notification, timestamp) {
 
 // Everything the popup card draws, and therefore everything an in-place
 // update has to write through to the row and its file.
-var POPUP_ROLES = ["app", "appIcon", "summary", "body", "image", "glyph", "execArgv", "urgency", "expireTimeout"]
+var POPUP_ROLES = ["app", "appIcon", "summary", "body", "image", "glyph", "execArgv", "actions", "sticky", "urgency", "expireTimeout"]
 
 function popupRoles() {
   return POPUP_ROLES
@@ -267,6 +311,8 @@ function historyEntry(value, normalUrgency) {
     image: e.image || "",
     glyph: e.glyph || "",
     execArgv: e.execArgv || "",
+    actions: normalizeActions(e.actions),
+    sticky: e.sticky === true,
     urgency: typeof e.urgency === "number" ? e.urgency : normalUrgency,
     expireTimeout: 0,
     timestamp: e.timestamp || 0
@@ -409,6 +455,7 @@ function parsePopupFiles(raw, normalUrgency) {
 // second restart would judge a re-shown toast by a clock that no longer
 // governs its display and drop it while it is still on screen.
 function popupExpired(entry, duration, now) {
+  if (entry && entry.sticky === true) return false
   var deadline = Number((entry || {}).deadline || 0)
   if (isFinite(deadline) && deadline > 0) return Number(now) >= deadline
   var lifetime = Number(duration || 0)
@@ -478,6 +525,10 @@ if (typeof module !== "undefined") {
     stringHint: stringHint,
     glyphFromHints: glyphFromHints,
     execArgvFromHints: execArgvFromHints,
+    parseActions: parseActions,
+    normalizeActions: normalizeActions,
+    actionsFromHints: actionsFromHints,
+    stickyFromHints: stickyFromHints,
     parseExecArgv: parseExecArgv,
     shouldRenderCompactGlyph: shouldRenderCompactGlyph,
     snapshotOf: snapshotOf,

@@ -142,6 +142,7 @@ FocusScope {
         now: root.host.now
         onCardActivated: function(i) { root.host.centerActivate(i) }
         onCardDismissed: function(i) { root.host.centerDismiss(i) }
+        onCardAction: function(i, which) { root.host.centerAction(i, which) }
         onGroupToggled: function(key) { root.host.centerToggleGroup(key) }
         onGroupCleared: function(key) { root.host.centerClearGroup(key) }
       }

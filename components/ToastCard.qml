@@ -14,6 +14,7 @@ Rectangle {
   property string body: ""
   property string image: ""
   property string glyph: ""
+  property string actions: ""
   property string appLabel: ""
   property string siteIcon: ""
   property int urgency: 1
@@ -34,6 +35,7 @@ Rectangle {
   signal dismissRequested()
   signal snoozeRequested()
   signal appRequested()
+  signal actionRequested(int which)
 
   readonly property bool hovered: hover.hovered
   readonly property bool critical: urgency === 2
@@ -48,6 +50,8 @@ Rectangle {
   readonly property bool wideImage: hasImage && !ring && avatar.ratio > 1.25
   readonly property bool hasIcon: !hasImage && iconImg.status === Image.Ready
   readonly property bool footerOn: footer && footerActions.length > 0
+  readonly property var buttons: NotificationLogic.parseActions(actions)
+  readonly property bool hasActions: buttons.length > 0
   readonly property color tone: critical ? theme.urgent : theme.countdown
   readonly property string when: Model.relativeTime(timestamp, now)
   readonly property string meta: [appLabel, when].filter(function(s) { return s.length > 0 }).join(" · ")
@@ -64,7 +68,7 @@ Rectangle {
   function has(action) { return footerActions.indexOf(action) !== -1 }
 
   width: theme.cardWidth
-  implicitHeight: main.height + (footerOn ? footerBar.height : 0)
+  implicitHeight: main.height + (hasActions ? actionBar.height : 0) + (footerOn ? footerBar.height : 0)
   radius: theme.radius
   color: critical ? Qt.tint(theme.glass, theme.urgentFill) : (hovered ? theme.glassHot : theme.glass)
   border.width: theme.borderWidth
@@ -236,6 +240,38 @@ Rectangle {
         wrapMode: Text.Wrap
         maximumLineCount: 3
         elide: Text.ElideRight
+      }
+    }
+  }
+
+  Item {
+    id: actionBar
+    visible: root.hasActions
+    // back cards of a deck sit under the sliver, don't eat its clicks
+    enabled: root.closable
+    y: main.height
+    width: parent.width
+    height: actionFlow.height + root.theme.px(14)
+    opacity: root.contentOpacity
+
+    Behavior on opacity { NumberAnimation { duration: 180 } }
+
+    Flow {
+      id: actionFlow
+      x: textCol.x
+      width: parent.width - x - root.theme.px(16)
+      spacing: root.theme.px(6)
+
+      Repeater {
+        model: root.buttons
+
+        PillButton {
+          required property var modelData
+          required property int index
+          theme: root.theme
+          label: modelData.label
+          onClicked: root.actionRequested(index)
+        }
       }
     }
   }

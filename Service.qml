@@ -250,7 +250,7 @@ Item {
   function rowOf(e, now, live) {
     var ident = identityOf(e)
     var rule = Model.ruleFor(cfg.rules, ident.key)
-    var lifetime = live ? durationFor(e.urgency, e.expireTimeout) : 0
+    var lifetime = live ? durationFor(e.urgency, e.expireTimeout, e.sticky === true) : 0
     return {
       id: e.id || 0,
       originalId: e.originalId || e.id || 0,
@@ -261,6 +261,8 @@ Item {
       image: String(e.image || ""),
       glyph: String(e.glyph || ""),
       execArgv: String(e.execArgv || ""),
+      actions: String(e.actions || ""),
+      sticky: e.sticky === true,
       urgency: typeof e.urgency === "number" ? e.urgency : NotificationUrgency.Normal,
       expireTimeout: Number(e.expireTimeout || 0),
       timestamp: Number(e.timestamp || 0),
@@ -304,7 +306,8 @@ Item {
   readonly property int historyLimit: cfg.keepHistory
   readonly property int maxPopupDuration: 120000
 
-  function durationFor(urgency, expireTimeout) {
+  function durationFor(urgency, expireTimeout, sticky) {
+    if (sticky) return 0
     var base = cfg.hideAfter * 1000
     if (urgency === NotificationUrgency.Critical) return cfg.critical === "stay" ? 0 : base * 2
     return Math.min(maxPopupDuration, Math.max(base, requestedDuration(expireTimeout)))
@@ -500,10 +503,9 @@ Item {
       popupModel.setProperty(i, "appLabel", fresh.appLabel)
       popupModel.setProperty(i, "siteIcon", fresh.siteIcon)
       popupModel.setProperty(i, "lifetime", fresh.lifetime)
-      if (contentChanged) {
-        popupModel.setProperty(i, "deadline", fresh.deadline)
-        clearExtra(row.stem)
-      }
+      // a sticky card that stops being sticky has no deadline yet
+      if (contentChanged || !(row.deadline > 0)) popupModel.setProperty(i, "deadline", fresh.deadline)
+      if (contentChanged) clearExtra(row.stem)
       persistPopupFile(updated)
       return
     }
@@ -591,6 +593,16 @@ Item {
       console.warn("invoke default failed:", e)
     }
     if (!invoked) focusApp(entry)
+    dismissPopup(index)
+  }
+
+  function invokePopupAction(index, which) {
+    if (index < 0 || index >= popupModel.count) return
+    var entry = popupModel.get(index)
+    if (!entry || entry.leaving) return
+    var action = NotificationLogic.parseActions(entry.actions)[which]
+    if (!action) return
+    Util.execArgv(action.argv)
     dismissPopup(index)
   }
 
@@ -737,8 +749,8 @@ Item {
     if (!row || row.leaving) return
     var entry = {
       id: row.id, originalId: row.originalId, app: row.app, appIcon: row.appIcon, summary: row.summary,
-      body: row.body, image: row.image, glyph: row.glyph, execArgv: row.execArgv, urgency: row.urgency,
-      expireTimeout: row.expireTimeout, timestamp: row.timestamp
+      body: row.body, image: row.image, glyph: row.glyph, execArgv: row.execArgv, actions: row.actions,
+      sticky: row.sticky, urgency: row.urgency, expireTimeout: row.expireTimeout, timestamp: row.timestamp
     }
     var kept = NotificationLogic.persistablePopup(entry, imagesDir).entry
     removePopup(index, "dismiss", true)
@@ -925,6 +937,23 @@ Item {
       var argv = NotificationLogic.parseExecArgv(row.execArgv)
       if (argv) Util.execArgv(argv)
       else focusApp(row)
+    }
+    deleteHistoryStem(stem)
+    beginLeave(centerModel, index)
+    closeCenter()
+  }
+
+  function centerAction(index, which) {
+    var row = centerModel.get(index)
+    if (!row || row.leaving) return
+    var action = NotificationLogic.parseActions(row.actions)[which]
+    if (!action) return
+    var stem = row.stem
+    if (row.live) {
+      var p = indexByStem(popupModel, stem)
+      if (p >= 0) invokePopupAction(p, which)
+    } else {
+      Util.execArgv(action.argv)
     }
     deleteHistoryStem(stem)
     beginLeave(centerModel, index)
@@ -1148,6 +1177,8 @@ Item {
         image: row.image,
         glyph: row.glyph || "",
         execArgv: row.execArgv || "",
+        actions: row.actions || "",
+        sticky: !!row.sticky,
         urgency: row.urgency,
         timestamp: row.timestamp
       }, imagesDir).entry)
@@ -1170,7 +1201,7 @@ Item {
     var live = []
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i]
-      var duration = durationFor(entry.urgency, entry.expireTimeout)
+      var duration = durationFor(entry.urgency, entry.expireTimeout, entry.sticky)
       if (NotificationLogic.popupExpired(entry, duration, t)) {
         archivePopupFileFor(entry)
         continue
@@ -1496,6 +1527,7 @@ Item {
         onCardActivated: function(i) { service.invokePopupDefault(i) }
         onCardDismissed: function(i) { service.dismissPopup(i) }
         onCardSnoozed: function(i) { service.snoozePopup(i) }
+        onCardAction: function(i, which) { service.invokePopupAction(i, which) }
         onCardApp: function(i) {
           var row = popupModel.get(i)
           service.focusApp(row)

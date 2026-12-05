@@ -23,6 +23,7 @@ Item {
   signal cardActivated(int index)
   signal cardDismissed(int index)
   signal cardSnoozed(int index)
+  signal cardAction(int index, int which)
   signal cardApp(int index)
   signal groupToggled(string key)
   signal groupCleared(string key)
@@ -114,6 +115,7 @@ Item {
       required property string body
       required property string image
       required property string glyph
+      required property string actions
       required property string appKey
       required property string appLabel
       required property string siteIcon
@@ -170,6 +172,7 @@ Item {
         body: slot.body
         image: slot.image
         glyph: slot.glyph
+        actions: slot.actions
         appLabel: slot.appLabel
         siteIcon: slot.siteIcon
         urgency: slot.urgency
@@ -197,6 +200,7 @@ Item {
         }
         onDismissRequested: stack.cardDismissed(slot.index)
         onSnoozeRequested: stack.cardSnoozed(slot.index)
+        onActionRequested: function(which) { stack.cardAction(slot.index, which) }
         onAppRequested: stack.cardApp(slot.index)
       }
     }
