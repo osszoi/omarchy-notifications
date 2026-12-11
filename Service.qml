@@ -77,8 +77,8 @@ Item {
   function marginsFor(screenName) {
     return extras.margins(barPosition, Delivery.barThickness(barRef, screenName, defaultBarSize), Style.gapsOut)
   }
-  readonly property int notificationWidth: Style.space(380)
-  readonly property int maxNotificationWidth: Style.space(560)
+  readonly property int notificationWidth: Math.round(Style.space(380) * extras.widthScale)
+  readonly property int maxNotificationWidth: Math.round(Style.space(560) * extras.widthScale)
 
   // ---------------------------------------------------- fullscreen windows
   //
