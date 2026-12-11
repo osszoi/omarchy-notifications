@@ -7,7 +7,10 @@ QtObject {
   id: theme
 
   property string style: "glass"
-  property real glassOpacity: 0.94
+  property real glassOpacity: 0.97
+  // card padding (sides, px) and text size over stock, from settings
+  property int padding: 30
+  property int textBump: 2
 
   readonly property bool omarchy: style === "omarchy"
 

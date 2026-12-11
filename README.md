@@ -23,7 +23,7 @@ From stock you get decks per app or site, the button bar (sender actions, `--act
 
 ## What we add
 
-- **Toasts**: glass style (black, near-opaque, blurred, more padding) or the stock look, app label, timer bar or ring, optional footer buttons (App, Open, Snooze, Dismiss), six positions, focused or primary monitor, max decks on screen with a `+N more` pill.
+- **Toasts**: glass style (black, near-opaque, blurred) or the stock look, adjustable card width, padding and text size, app label, timer bar or ring, optional footer buttons (App, Open, Snooze, Dismiss), six positions, focused or primary monitor, max decks on screen with a `+N more` pill.
 - **Center**: click the bell or press `SUPER + N`. Live toasts and the last 24 h of history (stock keeps 24 h / 100), grouped per app, clear per app or all. `esc` or a click outside closes it. Right click on the bell toggles do not disturb. `showHistory` opens it.
 - **History images**: stock never stores images in history; we keep a copy of each local image when it arrives (`~/.local/state/omarchy/eduardo-notifications/images`) so screenshots and avatars still show in the center. Pictures sent as raw pixels (`image://qsimage`) can't be copied, and images of notifications with verification codes are never kept.
 - **Settings**: gear in the center. Everything is also in `~/.config/omarchy/notifications.json` and reloads live.
@@ -38,6 +38,7 @@ From stock you get decks per app or site, the button bar (sender actions, `--act
 | Snooze for | 10 min |
 | Center shortcut, bar badge (count / dot / none) | `SUPER + N`, count |
 | Do not disturb schedule, silence over fullscreen | off, off |
+| Card width, padding (sides), text size over stock | 513 px, 30 px, +2 px |
 | Site icon for web apps, glass opacity, blur | on, 97 %, on |
 | Per-app rules: normal / center only / mute, hide text in toasts | — |
 

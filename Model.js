@@ -22,6 +22,9 @@ var DEFAULTS = {
   silenceFullscreen: false,
   siteIcons: true,
   glassOpacity: 97,
+  cardWidth: 513,
+  padding: 30,
+  textSize: 2,
   blur: true,
   rules: []
 }
@@ -93,6 +96,9 @@ function normalizeSettings(raw) {
     silenceFullscreen: s.silenceFullscreen === true,
     siteIcons: typeof s.siteIcons === "boolean" ? s.siteIcons : d.siteIcons,
     glassOpacity: clampInt(s.glassOpacity, 40, 100, d.glassOpacity),
+    cardWidth: clampInt(s.cardWidth, 300, 800, d.cardWidth),
+    padding: clampInt(s.padding, 8, 48, d.padding),
+    textSize: clampInt(s.textSize, -4, 8, d.textSize),
     blur: typeof s.blur === "boolean" ? s.blur : d.blur,
     rules: rules
   }

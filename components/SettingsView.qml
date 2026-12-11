@@ -299,6 +299,47 @@ Column {
 
     SettingRow {
       theme: root.theme
+      label: "Card width"
+      Stepper {
+        theme: root.theme
+        value: root.cfg.cardWidth
+        from: 300
+        to: 800
+        step: 20
+        suffix: " px"
+        onChanged: function(v) { root.update({ cardWidth: v }) }
+      }
+    }
+
+    SettingRow {
+      theme: root.theme
+      label: "Padding"
+      Stepper {
+        theme: root.theme
+        value: root.cfg.padding
+        from: 8
+        to: 48
+        step: 2
+        suffix: " px"
+        onChanged: function(v) { root.update({ padding: v }) }
+      }
+    }
+
+    SettingRow {
+      theme: root.theme
+      label: "Text size"
+      Stepper {
+        theme: root.theme
+        value: root.cfg.textSize
+        from: -4
+        to: 8
+        format: function(v) { return (v > 0 ? "+" : "") + v + " px" }
+        onChanged: function(v) { root.update({ textSize: v }) }
+      }
+    }
+
+    SettingRow {
+      theme: root.theme
       label: "Glass opacity"
       dimmed: root.cfg.style !== "glass"
       Stepper {

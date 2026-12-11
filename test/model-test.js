@@ -43,6 +43,14 @@ test("settings are clamped and filtered", function() {
   assert.strictEqual(s.rules[0].mode, "mute")
 })
 
+test("card width, padding and text size default to today's look and clamp", function() {
+  var d = M.normalizeSettings({})
+  assert.deepStrictEqual([d.cardWidth, d.padding, d.textSize], [513, 30, 2])
+  var c = M.normalizeSettings({ cardWidth: 2000, padding: 1, textSize: -9 })
+  assert.deepStrictEqual([c.cardWidth, c.padding, c.textSize], [800, 8, -4])
+  assert.strictEqual(M.normalizeSettings({ cardWidth: "wide" }).cardWidth, 513)
+})
+
 test("style is glass or omarchy, old footer style migrates", function() {
   var old = M.normalizeSettings({ style: "footer" })
   assert.strictEqual(old.style, "glass")

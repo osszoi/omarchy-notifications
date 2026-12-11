@@ -44,10 +44,10 @@ Item {
     id: glassTheme
     style: extras.cfg.style
     glassOpacity: extras.cfg.glassOpacity / 100
+    padding: extras.cfg.padding
+    textBump: extras.cfg.textSize
   }
   readonly property alias theme: glassTheme
-  // glass cards carry more padding and bigger text, so they get more room
-  readonly property real widthScale: cfg.style === "glass" ? 1.35 : 1
 
   FileView {
     id: cfgFile

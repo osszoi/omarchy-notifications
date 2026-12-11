@@ -45,8 +45,8 @@ Item {
   readonly property real timeLeft: Number(row.duration || 0) > 0
     ? Math.max(0, Math.min(1, shownRemaining / Number(row.duration))) : 1
   readonly property bool timed: timerMode !== "none" && Number(row.duration || 0) > 0
-  readonly property real padX: glass ? Style.space(30) : Style.space(12)
-  readonly property int bump: glass ? Style.space(2) : 0
+  readonly property real padX: theme ? Style.space(theme.padding) : Style.space(12)
+  readonly property int bump: theme ? theme.textBump : 0
   readonly property color timerColor: critical ? Commons.Color.urgent
     : theme ? theme.countdown : Commons.Color.notifications.countdown
 
@@ -104,7 +104,8 @@ Item {
   // letter, and a summary that opens with its own glyph already has its mark.
   readonly property bool anonymous: row.app === "omarchy-action" || row.app === "notify-send"
   readonly property bool glyphLed: Delivery.summaryStartsWithGlyph(row.summary)
-  readonly property real contentPaddingY: glass ? (hasBody ? Style.space(27) : Style.space(23)) : hasBody ? Style.space(10) : Style.space(7)
+  readonly property real contentPaddingY: theme ? Style.space(Math.round(theme.padding * (hasBody ? 0.9 : 0.77)))
+    : hasBody ? Style.space(10) : Style.space(7)
   // A card behind the front of a collapsed deck is a shape: the cards are
   // translucent, so its text would read through the one in front. The text
   // fades as the deck moves (opening, closing, a card arriving over it or
@@ -591,7 +592,7 @@ Item {
           color: card.bodyColor
           linkColor: Commons.Color.notifications.countdown
           font.family: card.glass ? card.theme.cardFont : "Liberation Sans"
-          font.pixelSize: card.glass ? card.theme.cardBodySize + card.bump : Style.font.title
+          font.pixelSize: (card.glass ? card.theme.cardBodySize : Style.font.title) + card.bump
           wrapMode: Text.Wrap
           maximumLineCount: card.bodyLines
           elide: Text.ElideRight
