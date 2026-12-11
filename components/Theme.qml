@@ -15,15 +15,15 @@ QtObject {
   readonly property color accent: Color.accent
   readonly property color urgent: Color.urgent
   readonly property color onAccent: Color.background
-  readonly property color glass: omarchy ? Color.notifications.background : Util.alpha(Color.menu.background, glassOpacity)
+  readonly property color glass: Util.alpha(Color.notifications.background, omarchy ? 1 : glassOpacity)
   readonly property color glassHot: Qt.tint(glass, Util.alpha(Color.foreground, 0.05))
   readonly property color border: omarchy ? Color.notifications.border : Util.alpha(Color.foreground, 0.09)
   readonly property int borderWidth: omarchy ? Math.max(1, Style.space(2)) : hairline
   readonly property color line: Util.alpha(Color.foreground, omarchy ? 0.14 : 0.08)
   readonly property color fill: Util.alpha(Color.foreground, 0.05)
   readonly property color fillHot: Util.alpha(Color.foreground, 0.1)
-  readonly property color dim: omarchy ? Qt.darker(Color.notifications.text, 1.15) : Util.alpha(Color.foreground, 0.62)
-  readonly property color faint: omarchy ? Qt.darker(Color.notifications.text, 1.4) : Util.alpha(Color.foreground, 0.4)
+  readonly property color dim: omarchy ? Qt.darker(Color.notifications.text, 1.15) : Util.alpha(Color.foreground, 0.74)
+  readonly property color faint: omarchy ? Qt.darker(Color.notifications.text, 1.4) : Util.alpha(Color.foreground, 0.5)
   readonly property color accentFill: Util.alpha(Color.accent, 0.16)
   readonly property color accentLine: Util.alpha(Color.accent, 0.5)
   readonly property color urgentFill: Util.alpha(Color.urgent, 0.16)

@@ -1,15 +1,52 @@
 #!/bin/bash
-# what changed in the stock omarchy.notifications since this plugin was cut from it
+# what changed in the stock omarchy.notifications since upstream/ was copied from it
+#
+#   eduardo-notifications-upstream-diff           the diff, in less
+#   eduardo-notifications-upstream-diff --merge   3-way merge it into our copies, then
+#                                                 refresh upstream/ and upstream.version
 
 set -u
 REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
-STOCK=/usr/share/omarchy/shell/plugins/notifications
-BASE=$(git -C "$REPO" rev-list --max-parents=0 HEAD 2>/dev/null | tail -1)
+STOCK=${EDUARDO_NOTIFICATIONS_STOCK:-/usr/share/omarchy/shell/plugins/notifications}
+BASE=$REPO/upstream
+VERSION=$(cat "$REPO/upstream.version" 2>/dev/null || echo "?")
+NOW=$(pacman -Q omarchy 2>/dev/null | awk '{print $2}')
 
-{
-  echo "stock omarchy.notifications vs the 4.0.4 copy this plugin is based on ($BASE)"
-  echo
-  for f in Service.qml NotificationLogic.js components/NotificationCard.qml manifest.json; do
-    diff -u --label "4.0.4/$f" --label "now/$f" <(git -C "$REPO" show "$BASE:$f" 2>/dev/null) "$STOCK/$f"
-  done
-} | less -R
+if [[ ${1:-} != --merge ]]; then
+  {
+    echo "stock omarchy.notifications: $VERSION (upstream/) -> ${NOW:-?} (installed)"
+    echo "port it with: $REPO/bin/eduardo-notifications-upstream-diff --merge"
+    echo
+    diff -ruN --label "$VERSION" --label "${NOW:-now}" "$BASE" "$STOCK"
+  } | less -R
+  exit 0
+fi
+
+cd "$REPO" || exit 1
+conflicts=()
+for path in "$STOCK"/*; do
+  f=${path##*/}
+  # our manifest is ours, upstream/ keeps stock's for the record
+  [[ $f == manifest.json ]] && continue
+  if [[ ! -e $f ]]; then
+    cp -- "$path" "$f"
+    echo "new upstream file: $f"
+  elif [[ -e $BASE/$f ]]; then
+    git merge-file -L ours -L "$VERSION" -L "${NOW:-now}" "$f" "$BASE/$f" "$path" || conflicts+=("$f")
+  else
+    echo "both sides have $f but upstream/ doesn't, merge it by hand"
+    conflicts+=("$f")
+  fi
+done
+for path in "$BASE"/*; do
+  f=${path##*/}
+  [[ -e $STOCK/$f ]] || echo "gone upstream: $f (still here, decide what to do with it)"
+done
+
+rm -rf -- "$BASE" && cp -r -- "$STOCK" "$BASE" && echo "${NOW:-?}" > upstream.version
+
+if (( ${#conflicts[@]} )); then
+  echo "conflicts in: ${conflicts[*]}"
+  exit 1
+fi
+echo "merged ${NOW:-?}, restart the shell to load it: omarchy-restart-shell"

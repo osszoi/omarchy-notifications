@@ -21,19 +21,19 @@ test("defaults come back for empty or broken settings", function() {
   assert.strictEqual(s.timer, "bar")
   assert.strictEqual(s.silenceFullscreen, false)
   assert.strictEqual(s.dndSchedule.enabled, false)
-  assert.strictEqual(s.keepHistory, 100)
+  assert.strictEqual(s.glassOpacity, 97)
+  assert.strictEqual(s.groupByApp, undefined)
 })
 
 test("settings are clamped and filtered", function() {
   var s = M.normalizeSettings({
-    hideAfter: 999, maxOnScreen: 0, keepHistory: 3, timer: "spinner",
+    hideAfter: 999, maxOnScreen: 0, timer: "spinner",
     footerActions: ["dismiss", "bogus", "open"], position: "middle",
     dndSchedule: { enabled: true, from: "25:00", to: "07:30" },
     rules: [{ app: "Slack", mode: "mute" }, { app: "slack", mode: "center" }, { mode: "center" }]
   })
   assert.strictEqual(s.hideAfter, 60)
   assert.strictEqual(s.maxOnScreen, 1)
-  assert.strictEqual(s.keepHistory, 10)
   assert.strictEqual(s.timer, "bar")
   assert.deepStrictEqual(s.footerActions, ["open", "dismiss"])
   assert.strictEqual(s.position, "top-right")
@@ -55,7 +55,7 @@ test("style is glass or omarchy, old footer style migrates", function() {
 })
 
 test("serialize round-trips", function() {
-  var s = M.normalizeSettings({ timer: "ring", groupByApp: false })
+  var s = M.normalizeSettings({ timer: "ring", position: "bottom-left" })
   assert.deepStrictEqual(M.parseSettingsText(M.serializeSettings(s)), s)
 })
 
@@ -68,35 +68,36 @@ test("schedule window wraps midnight", function() {
   assert.strictEqual(M.inWindow(13 * 60, "12:00", "12:00"), false)
 })
 
-test("chrome bodies carry the site", function() {
-  assert.strictEqual(M.hostFromBody('<a href="https://app.slack.com/">app.slack.com</a>\n\nhi'), "app.slack.com")
-  assert.strictEqual(M.hostFromBody('<a href="https://www.youtube.com/watch">youtube.com</a>\n\nx'), "youtube.com")
-  assert.strictEqual(M.hostFromBody("web.whatsapp.com\n\nhello"), "web.whatsapp.com")
-  assert.strictEqual(M.hostFromBody("just a sentence. with dots"), "")
-  assert.strictEqual(M.hostFromBody(""), "")
-})
-
-test("identify uses the site only for chromium senders", function() {
-  var body = '<a href="https://app.slack.com/">app.slack.com</a>\n\nyo'
-  var chrome = M.identify({ app: "Google Chrome", appIcon: "file:///tmp/x", body: body }, {}, true)
-  assert.deepStrictEqual(chrome, { key: "web:app.slack.com", label: "app.slack.com", host: "app.slack.com", icon: "" })
-  var known = M.identify({ app: "Google Chrome", body: body }, { "app.slack.com": { name: "Slack", icon: "/x.png" } }, true)
+test("identity: a site for browser rows, the app otherwise", function() {
+  var web = { app: "Google Chrome", source: "app.slack.com", groupKey: "web:app.slack.com" }
+  assert.deepStrictEqual(M.identity(web, {}), { key: "web:app.slack.com", label: "app.slack.com", host: "app.slack.com", icon: "" })
+  var known = M.identity(web, { "app.slack.com": { name: "Slack", icon: "slack" } })
   assert.strictEqual(known.label, "Slack")
-  assert.strictEqual(known.icon, "/x.png")
-  var off = M.identify({ app: "Google Chrome", body: body }, {}, false)
-  assert.strictEqual(off.key, "google chrome")
-  assert.strictEqual(off.label, "Chrome")
-  var zen = M.identify({ app: "Zen", body: "Sticker" }, {}, true)
-  assert.deepStrictEqual(zen, { key: "zen", label: "Zen", host: "", icon: "" })
-  assert.strictEqual(M.identify({ app: "omarchy-action" }, {}, true).label, "Omarchy")
-  assert.strictEqual(M.identify({ app: "kitty" }, {}, true).label, "Kitty")
+  assert.strictEqual(known.icon, "slack")
+  assert.deepStrictEqual(M.identity({ app: "Google Chrome", groupKey: "app:google-chrome" }, {}),
+                         { key: "app:google-chrome", label: "Chrome", host: "", icon: "" })
+  var action = M.identity({ app: "omarchy-action", groupKey: "toast:n123" }, {})
+  assert.strictEqual(action.key, "app:omarchy-action")
+  assert.strictEqual(action.label, "Omarchy")
+  assert.strictEqual(M.identity({ app: "kitty", groupKey: "app:kitty" }, {}).label, "Kitty")
 })
 
-test("duplicates need same app, summary and body", function() {
-  var a = { appKey: "kitty", summary: "Claude Code", body: "done" }
-  assert.strictEqual(M.isDuplicate(a, { appKey: "kitty", summary: "Claude Code", body: "done" }), true)
-  assert.strictEqual(M.isDuplicate(a, { appKey: "kitty", summary: "Claude Code", body: "other" }), false)
-  assert.strictEqual(M.isDuplicate(a, null), false)
+test("rules match on identity keys", function() {
+  var s = M.normalizeSettings({ rules: [{ app: "web:app.slack.com", mode: "center" }] })
+  var key = M.identity({ app: "Google Chrome", groupKey: "web:app.slack.com" }, {}).key
+  assert.strictEqual(M.ruleFor(s.rules, key).mode, "center")
+  assert.strictEqual(M.ruleFor(s.rules, "app:kitty"), null)
+})
+
+test("durations follow hide after, critical and the sender's ask", function() {
+  var cfg = M.normalizeSettings({ hideAfter: 4 })
+  assert.strictEqual(M.durationFor(cfg, 1, 0, false), 4000)
+  assert.strictEqual(M.durationFor(cfg, 0, 0, false), 4000)
+  assert.strictEqual(M.durationFor(cfg, 1, 10000, false), 10000)
+  assert.strictEqual(M.durationFor(cfg, 1, 999999, false), 120000)
+  assert.strictEqual(M.durationFor(cfg, 2, 0, false), 0)
+  assert.strictEqual(M.durationFor(M.normalizeSettings({ hideAfter: 4, critical: "auto" }), 2, 0, false), 8000)
+  assert.strictEqual(M.durationFor(cfg, 1, 0, true), 0)
 })
 
 test("groups keep newest-first order", function() {
@@ -158,9 +159,30 @@ test("chords need a modifier and a nameable key", function() {
   assert.deepStrictEqual(M.chordParts("SUPER + SHIFT + N"), ["SUPER", "SHIFT", "N"])
 })
 
-test("unread counts entries after last seen", function() {
-  assert.strictEqual(M.unreadCount([5, 10, 15], 10), 1)
-  assert.strictEqual(M.unreadCount([], 0), 0)
+test("unread: once per key, after last seen, ephemeral senders skipped", function() {
+  var rows = [
+    { key: "a", ts: 20, app: "Slack", urgency: 1 },
+    { key: "a", ts: 20, app: "Slack", urgency: 1 },
+    { key: "b", ts: 5, app: "Slack", urgency: 2 },
+    { key: "c", ts: 30, app: "notify-send", urgency: 2 },
+    { key: "d", ts: 40, app: "kitty", urgency: 2, transient: true },
+    { key: "e", ts: 50, app: "Battery", urgency: 2 }
+  ]
+  assert.deepStrictEqual(M.unread(rows, 10000), { count: 2, critical: true })
+  assert.deepStrictEqual(M.unread(rows.slice(0, 2), 10000), { count: 1, critical: false })
+  assert.deepStrictEqual(M.unread([], 0), { count: 0, critical: false })
+})
+
+test("positions: edges, alignment and the bottom flip", function() {
+  assert.deepStrictEqual(M.edges("top-center"), { bottom: false, align: "center" })
+  assert.deepStrictEqual(M.edges("bottom-left"), { bottom: true, align: "left" })
+  assert.deepStrictEqual(M.edges("nowhere"), { bottom: false, align: "right" })
+  assert.strictEqual(M.alignX("left", 1000, 400, 12), 12)
+  assert.strictEqual(M.alignX("center", 1000, 400, 12), 300)
+  assert.strictEqual(M.alignX("right", 1000, 400, 12), 588)
+  assert.strictEqual(M.flipY(false, 10, 50, 300), 10)
+  assert.strictEqual(M.flipY(true, 0, 50, 300), 250)
+  assert.strictEqual(M.flipY(true, 250, 50, 300), 0)
 })
 
 console.log(passed + " passed")

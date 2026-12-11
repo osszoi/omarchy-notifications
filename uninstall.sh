@@ -1,6 +1,6 @@
 #!/bin/bash
-# Back to stock omarchy.notifications. History and DND state are shared, so
-# nothing is lost (stock trims history back to its 10 entries on next archive).
+# Back to stock omarchy.notifications. history.json and quiet.json are shared, so
+# nothing is lost (stock just drops the images we kept in history).
 
 set -euo pipefail
 

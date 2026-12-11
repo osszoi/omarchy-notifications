@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "eduardo.notifications",
   "name": "Notifications",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "eduardo (based on omarchy.notifications)",
   "license": "MIT",
-  "description": "Notification daemon with glass toasts, a floating notification center behind a bar bell, settings, per-app rules, snooze and do-not-disturb schedules. Drop-in for omarchy.notifications: same history, DND and IPC.",
+  "description": "Stock Omarchy 4.6 notifications with glass toasts, positions, a floating notification center behind a bar bell, settings, per-app rules, snooze and a DND schedule. Drop-in for omarchy.notifications: same history, DND and IPC.",
   "kinds": [
     "service",
     "bar-widget"

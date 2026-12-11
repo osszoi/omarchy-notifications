@@ -8,11 +8,12 @@ BarWidget {
   moduleName: "eduardo.notifications"
 
   readonly property var svc: bar && bar.shell ? bar.shell.serviceFor(moduleName) : null
-  readonly property int unread: svc ? svc.unread : 0
+  readonly property var ext: svc ? svc.extras : null
+  readonly property int unread: ext ? ext.unread : 0
   readonly property bool dnd: svc ? svc.doNotDisturb : false
-  readonly property bool critical: svc ? svc.unreadCritical : false
-  readonly property string badge: svc && svc.cfg ? svc.cfg.badge : "count"
-  readonly property bool open: svc ? svc.centerOpen : false
+  readonly property bool critical: ext ? ext.unreadCritical : false
+  readonly property string badge: ext ? ext.cfg.badge : "count"
+  readonly property bool open: ext ? ext.centerOpen : false
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -31,7 +32,7 @@ BarWidget {
     onPressed: function(b) {
       if (!root.svc) return
       if (b === Qt.RightButton) root.svc.setDoNotDisturb(!root.dnd)
-      else root.svc.toggleCenter()
+      else if (root.ext) root.ext.toggleCenter()
     }
   }
 

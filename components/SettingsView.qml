@@ -106,16 +106,6 @@ Column {
 
     SettingRow {
       theme: root.theme
-      label: "Group by app"
-      SwitchToggle {
-        theme: root.theme
-        checked: root.cfg.groupByApp
-        onToggled: function(v) { root.update({ groupByApp: v }) }
-      }
-    }
-
-    SettingRow {
-      theme: root.theme
       label: "Position"
       Row {
         spacing: root.theme.px(8)
@@ -147,25 +137,6 @@ Column {
       }
     }
 
-    SettingRow {
-      theme: root.theme
-      label: "Collapse duplicates"
-      SwitchToggle {
-        theme: root.theme
-        checked: root.cfg.collapseDuplicates
-        onToggled: function(v) { root.update({ collapseDuplicates: v }) }
-      }
-    }
-
-    SettingRow {
-      theme: root.theme
-      label: "Pause while hovered"
-      SwitchToggle {
-        theme: root.theme
-        checked: root.cfg.pauseOnHover
-        onToggled: function(v) { root.update({ pauseOnHover: v }) }
-      }
-    }
 
     SettingRow {
       theme: root.theme
@@ -222,18 +193,6 @@ Column {
       }
     }
 
-    SettingRow {
-      theme: root.theme
-      label: "Keep history"
-      Stepper {
-        theme: root.theme
-        value: root.cfg.keepHistory
-        from: 10
-        to: 500
-        step: 10
-        onChanged: function(v) { root.update({ keepHistory: v }) }
-      }
-    }
   }
 
   SettingsSection {

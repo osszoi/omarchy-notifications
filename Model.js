@@ -12,20 +12,16 @@ var DEFAULTS = {
   timer: "bar",
   hideAfter: 8,
   critical: "stay",
-  groupByApp: true,
   position: "top-right",
   monitor: "focused",
   maxOnScreen: 4,
-  collapseDuplicates: true,
-  pauseOnHover: true,
   snoozeMinutes: 10,
   badge: "count",
-  keepHistory: 100,
   shortcut: "SUPER + N",
   dndSchedule: { enabled: false, from: "23:00", to: "08:00" },
   silenceFullscreen: false,
   siteIcons: true,
-  glassOpacity: 94,
+  glassOpacity: 97,
   blur: true,
   rules: []
 }
@@ -83,15 +79,11 @@ function normalizeSettings(raw) {
     timer: pick(s.timer, ["bar", "ring", "none"], d.timer),
     hideAfter: clampInt(s.hideAfter, 2, 60, d.hideAfter),
     critical: pick(s.critical, ["stay", "auto"], d.critical),
-    groupByApp: typeof s.groupByApp === "boolean" ? s.groupByApp : d.groupByApp,
     position: pick(s.position, POSITIONS, d.position),
     monitor: pick(s.monitor, ["focused", "primary"], d.monitor),
     maxOnScreen: clampInt(s.maxOnScreen, 1, 10, d.maxOnScreen),
-    collapseDuplicates: typeof s.collapseDuplicates === "boolean" ? s.collapseDuplicates : d.collapseDuplicates,
-    pauseOnHover: typeof s.pauseOnHover === "boolean" ? s.pauseOnHover : d.pauseOnHover,
     snoozeMinutes: clampInt(s.snoozeMinutes, 1, 240, d.snoozeMinutes),
     badge: pick(s.badge, ["count", "dot", "none"], d.badge),
-    keepHistory: clampInt(s.keepHistory, 10, 500, d.keepHistory),
     shortcut: typeof s.shortcut === "string" && s.shortcut.trim() ? s.shortcut.trim() : d.shortcut,
     dndSchedule: {
       enabled: schedule.enabled === true,
@@ -135,27 +127,6 @@ function inWindow(nowMinutes, from, to) {
   return nowMinutes >= f || nowMinutes < t
 }
 
-function isChromiumDerived(app, appIcon) {
-  var source = (String(app || "") + "\n" + String(appIcon || "")).toLowerCase()
-  return source.indexOf("chrom") >= 0 || source.indexOf("brave") >= 0 ||
-         source.indexOf("vivaldi") >= 0 || source.indexOf("microsoft-edge") >= 0 ||
-         source.indexOf("opera") >= 0
-}
-
-function normalizeHost(host) {
-  var h = String(host || "").toLowerCase().replace(/^www\./, "").replace(/:\d+$/, "")
-  return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(h) ? h : ""
-}
-
-// chromium puts the site on the body's first line, a link since we advertise hyperlinks
-function hostFromBody(body) {
-  var text = String(body || "")
-  var link = /^\s*<a\b[^>]*href\s*=\s*["']?https?:\/\/([^\/"'\s>]+)/i.exec(text)
-  if (link) return normalizeHost(link[1])
-  var bare = /^\s*(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?::\d+)?(?:\/\S*)?\s*(?:\n|$)/i.exec(text)
-  return bare ? normalizeHost(bare[1]) : ""
-}
-
 var APP_LABELS = {
   "omarchy-action": "Omarchy",
   "notify-send": "Notify",
@@ -171,21 +142,27 @@ function prettyApp(app) {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
+function slug(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+}
+
+// rows are stock Store rows: groupKey is "web:<host>" for a site, else per app.
 // webapps comes from bin/eduardo-notifications-webapps
-function identify(entry, webapps, siteIcons) {
-  var e = entry || {}
-  var app = String(e.app || "")
-  var host = siteIcons !== false && isChromiumDerived(app, e.appIcon) ? hostFromBody(e.body) : ""
-  if (host) {
+function identity(row, webapps) {
+  var r = row || {}
+  var group = String(r.groupKey || "")
+  if (group.indexOf("web:") === 0) {
+    var host = group.slice(4)
     var known = webapps && webapps[host]
     return {
-      key: "web:" + host,
+      key: group,
       label: known && known.name ? String(known.name) : host,
       host: host,
       icon: known && known.icon ? String(known.icon) : ""
     }
   }
-  return { key: app.trim().toLowerCase() || "notification", label: prettyApp(app), host: "", icon: "" }
+  var app = String(r.app || "")
+  return { key: "app:" + (slug(app) || "notification"), label: prettyApp(app), host: "", icon: "" }
 }
 
 function ruleFor(rules, key) {
@@ -194,13 +171,6 @@ function ruleFor(rules, key) {
     if (rules[i] && rules[i].app === key) return rules[i]
   }
   return null
-}
-
-function isDuplicate(a, b) {
-  if (!a || !b) return false
-  return String(a.appKey || "") === String(b.appKey || "")
-    && String(a.summary || "") === String(b.summary || "")
-    && String(a.body || "") === String(b.body || "")
 }
 
 function groupRows(rows, groupByApp) {
@@ -367,11 +337,53 @@ function chordParts(chord) {
   return String(chord || "").split("+").map(function(p) { return p.trim() }).filter(function(p) { return p.length > 0 })
 }
 
-function unreadCount(timestamps, lastSeen) {
-  var seen = Number(lastSeen || 0)
-  var n = 0
-  for (var i = 0; i < timestamps.length; i++) if (Number(timestamps[i] || 0) > seen) n++
-  return n
+var MAX_DURATION = 120000
+
+function durationFor(cfg, urgency, requested, sticky) {
+  if (sticky) return 0
+  var base = Number(cfg.hideAfter || DEFAULTS.hideAfter) * 1000
+  if (urgency === 2) return cfg.critical === "stay" ? 0 : base * 2
+  var asked = Number(requested || 0)
+  return Math.min(MAX_DURATION, Math.max(base, isFinite(asked) && asked > 0 ? asked : 0))
+}
+
+function isEphemeral(row) {
+  var app = String((row && row.app) || "")
+  return !!(row && row.transient === true) || app === "notify-send" || app === "omarchy-action"
+}
+
+// rows: stock rows from the deck and history, ts in seconds; same key counts once
+function unread(rows, lastSeen) {
+  var seen = {}
+  var count = 0
+  var critical = false
+  var since = Number(lastSeen || 0)
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i]
+    if (!r || seen[r.key] || isEphemeral(r)) continue
+    seen[r.key] = true
+    if (Number(r.ts || 0) * 1000 <= since) continue
+    count++
+    if (r.urgency === 2) critical = true
+  }
+  return { count: count, critical: critical }
+}
+
+function edges(position) {
+  var p = pick(position, POSITIONS, DEFAULTS.position).split("-")
+  return { bottom: p[0] === "bottom", align: p[1] }
+}
+
+// x of something `width` wide inside `space`, `margin` off the aligned edge
+function alignX(align, space, width, margin) {
+  if (align === "left") return margin || 0
+  if (align === "center") return Math.round((space - width) / 2)
+  return space - width - (margin || 0)
+}
+
+// stock lays the deck out top-down; at the bottom it's mirrored so the newest sits on the edge
+function flipY(bottom, y, height, total) {
+  return bottom ? total - y - height : y
 }
 
 if (typeof module !== "undefined") {
@@ -383,17 +395,19 @@ if (typeof module !== "undefined") {
     serializeSettings: serializeSettings,
     clockMinutes: clockMinutes,
     inWindow: inWindow,
-    hostFromBody: hostFromBody,
-    identify: identify,
+    identity: identity,
     prettyApp: prettyApp,
     ruleFor: ruleFor,
-    isDuplicate: isDuplicate,
     groupRows: groupRows,
     layout: layout,
     relativeTime: relativeTime,
     dayLabel: dayLabel,
     chordFromKey: chordFromKey,
     chordParts: chordParts,
-    unreadCount: unreadCount
+    durationFor: durationFor,
+    unread: unread,
+    edges: edges,
+    alignX: alignX,
+    flipY: flipY
   }
 }

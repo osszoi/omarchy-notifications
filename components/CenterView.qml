@@ -130,19 +130,18 @@ FocusScope {
 
       onContentHeightChanged: if (contentY > Math.max(0, contentHeight - height)) contentY = Math.max(0, contentHeight - height)
 
-      CardStack {
+      CenterStack {
         id: stack
         theme: root.theme
         visible: root.view === "list"
         model: root.host.centerModel
-        mode: "center"
-        groupByApp: root.cfg.groupByApp
         fadeAfter: 3
         expanded: root.host.centerExpanded
         now: root.host.now
+        actionsFor: function(key) { return root.host.centerActions(key) }
         onCardActivated: function(i) { root.host.centerActivate(i) }
         onCardDismissed: function(i) { root.host.centerDismiss(i) }
-        onCardAction: function(i, which) { root.host.centerAction(i, which) }
+        onCardDeed: function(i, deed) { root.host.centerDeed(i, deed) }
         onGroupToggled: function(key) { root.host.centerToggleGroup(key) }
         onGroupCleared: function(key) { root.host.centerClearGroup(key) }
       }
