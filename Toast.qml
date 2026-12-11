@@ -45,7 +45,7 @@ Item {
   readonly property real timeLeft: Number(row.duration || 0) > 0
     ? Math.max(0, Math.min(1, shownRemaining / Number(row.duration))) : 1
   readonly property bool timed: timerMode !== "none" && Number(row.duration || 0) > 0
-  readonly property real padX: glass ? Style.space(20) : Style.space(12)
+  readonly property real padX: glass ? Style.space(30) : Style.space(12)
   readonly property int bump: glass ? Style.space(2) : 0
   readonly property color timerColor: critical ? Commons.Color.urgent
     : theme ? theme.countdown : Commons.Color.notifications.countdown
@@ -104,7 +104,7 @@ Item {
   // letter, and a summary that opens with its own glyph already has its mark.
   readonly property bool anonymous: row.app === "omarchy-action" || row.app === "notify-send"
   readonly property bool glyphLed: Delivery.summaryStartsWithGlyph(row.summary)
-  readonly property real contentPaddingY: glass ? (hasBody ? Style.space(18) : Style.space(15)) : hasBody ? Style.space(10) : Style.space(7)
+  readonly property real contentPaddingY: glass ? (hasBody ? Style.space(27) : Style.space(23)) : hasBody ? Style.space(10) : Style.space(7)
   // A card behind the front of a collapsed deck is a shape: the cards are
   // translucent, so its text would read through the one in front. The text
   // fades as the deck moves (opening, closing, a card arriving over it or
