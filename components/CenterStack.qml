@@ -140,6 +140,7 @@ Item {
         paused: true
         now: stack.now
         hovered: hover.hovered && !slot.back
+        showActions: card.expanded ? card.hovered : card.place.front
         hoverX: hover.point.position.x
         hoverY: hover.point.position.y
         actions: slot.model.live ? stack.actionsFor(slot.model.key) : []
